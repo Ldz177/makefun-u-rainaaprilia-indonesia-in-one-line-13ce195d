@@ -17,7 +17,10 @@ The line's craft, against the judge's brief:
 
 Deterministic: no randomness, no clock, no network. The entry is a
 hard-coded constant, written as exact UTF-8 bytes with no trailing
-newline.
+newline. Before anything is written, the entry is validated: it must
+not be blank, it must be 1 to 280 characters (the gate's range), and it
+is encoded to UTF-8 first, so a bad entry fails loudly before any file
+is touched.
 """
 
 import os
@@ -28,10 +31,25 @@ ENTRY = (
 )
 
 
+def validated_entry_bytes() -> bytes:
+    """Validate ENTRY against the gate, then encode it to UTF-8.
+
+    The gate requires 1 to 280 characters of non-whitespace UTF-8 text.
+    Encoding happens before any file is touched, so an encoding problem
+    fails loudly instead of leaving a partial file behind.
+    """
+    assert ENTRY.strip(), "ENTRY must not be blank"
+    assert 1 <= len(ENTRY) <= 280, (
+        f"ENTRY must be 1 to 280 characters, got {len(ENTRY)}"
+    )
+    return ENTRY.encode("utf-8")
+
+
 def main() -> None:
+    data = validated_entry_bytes()
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
-        f.write(ENTRY)
+    with open("/output/entry.txt", "wb") as f:
+        f.write(data)
 
 
 if __name__ == "__main__":
